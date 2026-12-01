@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { NButton } from 'naive-ui/es/button'
 import { onMounted, ref } from 'vue'
 import api, { getApiErrorMessage } from '@/api'
 import BaseButton from '@/components/ui/BaseButton.vue'
@@ -34,6 +35,12 @@ function applyPreset(preset: typeof PRESETS[number]) {
   form.value.host = preset.host
   form.value.port = preset.port
   form.value.secure = preset.secure
+}
+
+function isPresetActive(preset: typeof PRESETS[number]): boolean {
+  return form.value.host === preset.host
+    && Number(form.value.port) === preset.port
+    && form.value.secure === preset.secure
 }
 
 async function load() {
@@ -115,37 +122,29 @@ onMounted(load)
 </script>
 
 <template>
-  <section class="farm-card rounded-lg p-4">
-    <div class="mb-4 flex items-start gap-3">
-      <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-900/25 dark:text-emerald-400">
-        <span class="i-carbon-email text-xl" />
+  <div class="smtp-panel">
+    <div class="smtp-presets">
+      <div class="base-field__label">
+        常用邮箱预设
       </div>
-      <div>
-        <h4 class="text-base text-gray-900 font-bold dark:text-gray-100">
-          邮件服务（SMTP）
-        </h4>
-        <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-          全局发件配置，所有「邮箱」推送渠道都使用这里的发件邮箱。
-        </p>
+      <div class="smtp-presets__options">
+        <NButton
+          v-for="preset in PRESETS"
+          :key="preset.host"
+          size="small"
+          :type="isPresetActive(preset) ? 'primary' : 'default'"
+          :secondary="!isPresetActive(preset)"
+          @click="applyPreset(preset)"
+        >
+          {{ preset.label }}
+        </NButton>
       </div>
     </div>
 
-    <div class="mb-3 flex flex-wrap gap-2">
-      <button
-        v-for="preset in PRESETS"
-        :key="preset.host"
-        type="button"
-        class="rounded-md border border-gray-200 px-2.5 py-1 text-xs text-gray-600 hover:border-emerald-400 hover:text-emerald-600 dark:border-gray-700 dark:text-gray-300"
-        @click="applyPreset(preset)"
-      >
-        {{ preset.label }}
-      </button>
+    <div v-if="loading" class="py-6 text-center text-sm text-gray-500">
+      <span class="i-svg-spinners-90-ring-with-bg inline-block text-2xl" />
     </div>
-
-    <div v-if="loading" class="py-4 text-center text-sm text-gray-500">
-      加载中…
-    </div>
-    <div v-else class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <div v-else class="smtp-fields">
       <BaseInput v-model="form.host" label="SMTP 服务器" type="text" placeholder="smtp.qq.com" />
       <BaseInput v-model.number="form.port" label="端口" type="number" placeholder="465" />
       <BaseInput v-model="form.user" label="发件邮箱" type="text" placeholder="your@qq.com" />
@@ -156,25 +155,29 @@ onMounted(load)
         placeholder="邮箱客户端授权码，不是登录密码"
       />
       <BaseInput v-model="form.fromName" label="发件人名称" type="text" placeholder="QQ农场 Bot" />
-      <div class="flex items-end pb-1">
-        <BaseSwitch v-model="form.secure" label="SSL 加密（465 端口开启）" />
+      <div class="smtp-ssl-wrap">
+        <div class="smtp-ssl-toggle">
+          <BaseSwitch v-model="form.secure" label="SSL 加密（465 端口开启）" />
+        </div>
       </div>
     </div>
 
-    <p class="mt-2 text-xs text-gray-500 leading-relaxed dark:text-gray-400">
+    <p class="smtp-help">
       QQ / 163 邮箱需要在网页端开启 SMTP 服务并生成“授权码”；587 端口请关闭 SSL。
     </p>
 
-    <div v-if="message" class="mt-3 rounded-md bg-green-50 px-3 py-2 text-xs text-green-700 dark:bg-green-900/20 dark:text-green-300">
+    <div v-if="message" class="rounded-md bg-green-50 px-3 py-2 text-xs text-green-700 dark:bg-green-900/20 dark:text-green-300">
       {{ message }}
     </div>
-    <div v-if="error" class="mt-3 rounded-md bg-red-50 px-3 py-2 text-xs text-red-600 dark:bg-red-900/20 dark:text-red-300">
+    <div v-if="error" class="rounded-md bg-red-50 px-3 py-2 text-xs text-red-600 dark:bg-red-900/20 dark:text-red-300">
       {{ error }}
     </div>
 
-    <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3 dark:border-gray-700">
-      <div class="flex items-center gap-2">
-        <BaseInput v-model="testTo" placeholder="测试收件邮箱" type="text" />
+    <div class="smtp-actions">
+      <div class="smtp-test">
+        <div class="smtp-test__input">
+          <BaseInput v-model="testTo" placeholder="测试收件邮箱" type="text" />
+        </div>
         <BaseButton variant="secondary" size="sm" :loading="testing" @click="sendTest">
           发送测试邮件
         </BaseButton>
@@ -183,5 +186,92 @@ onMounted(load)
         保存 SMTP
       </BaseButton>
     </div>
-  </section>
+  </div>
 </template>
+
+<style scoped>
+.smtp-panel {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.smtp-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface-soft);
+}
+
+.smtp-presets__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.smtp-fields {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.smtp-ssl-wrap {
+  display: flex;
+  align-items: flex-end;
+}
+
+.smtp-ssl-toggle {
+  display: flex;
+  width: 100%;
+  min-height: 42px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-control);
+  background: color-mix(in srgb, var(--ui-surface-strong) 58%, transparent);
+}
+
+.smtp-help {
+  margin: -2px 0 0;
+  color: var(--ui-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.smtp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ui-border);
+}
+
+.smtp-test {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 260px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.smtp-test__input {
+  min-width: 180px;
+  flex: 1 1 200px;
+  max-width: 280px;
+}
+
+@media (min-width: 640px) {
+  .smtp-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+</style>
