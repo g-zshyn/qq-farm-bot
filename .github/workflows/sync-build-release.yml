@@ -18,7 +18,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  UPSTREAM: https://github.com/liyangpengs/qq-farm-bot.git
+  UPSTREAM: https://github.com/ccpopy/qq-farm-bot-upstream.git
   UPSTREAM_BRANCH: master
   DIGEST_MIN_COMMITS: '10'
 
